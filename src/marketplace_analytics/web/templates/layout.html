@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"[45]..","swap":false,"error":true}]}'>
+  <title>{% block title %}{% endblock %} | Аналитика маркетплейсов</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  {% macro nav(path, name) %}
+    <a href="{{ path }}" {% if request.url.path == path %}aria-current="page"{% endif %}>{{ name }}</a>
+  {% endmacro %}
+  <div class="band">
+    <header class="top">
+      <nav aria-label="Разделы">
+        {{ nav("/", "Обзор") }}
+        {{ nav("/sales", "Продажи") }}
+        {{ nav("/receipts", "Поступления") }}
+        {{ nav("/stock", "Остатки") }}
+        {{ nav("/imports", "Загрузки") }}
+      </nav>
+      <div class="actions">
+        <a class="button" href="/sales/new" hx-get="/sales/new" hx-target="#panel-body">Добавить продажу</a>
+        <a class="button" href="/receipts/new" hx-get="/receipts/new" hx-target="#panel-body">Добавить поступление</a>
+      </div>
+    </header>
+    {% block band %}{% endblock %}
+  </div>
+  <main>{% block main %}{% endblock %}</main>
+
+  <dialog id="panel" aria-label="Подробности">
+    <button class="close" type="button" aria-label="Закрыть">×</button>
+    <div id="panel-body"></div>
+  </dialog>
+  <p id="failure" role="alert" hidden>Не получилось связаться с сервером. Проверьте, что он запущен, и повторите.</p>
+</body>
+</html>

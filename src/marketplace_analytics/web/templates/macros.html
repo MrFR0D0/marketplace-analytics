@@ -1,0 +1,58 @@
+{# Любая жёлтая цифра открывает расчёт в боковой панели. #}
+{% macro panel_link(address, class="figure") -%}
+  <a class="{{ class }}" href="{{ address }}" hx-get="{{ address }}" hx-target="#panel-body">{{ caller() }}</a>
+{%- endmacro %}
+
+{% macro figure(address, amount, class="figure") -%}
+  {% call panel_link(address, class) %}{{ amount | money }}{% endcall %}
+{%- endmacro %}
+
+{% macro marketplace(code, name) -%}
+  <span class="marketplace" data-code="{{ code }}">{{ name }}</span>
+{%- endmacro %}
+
+{% macro period_filter(path, filters, url, presets, products=[], marketplaces=[]) %}
+  <form class="filter" action="{{ path }}" method="get">
+    <div class="presets" role="group" aria-label="Готовые периоды">
+      {% for preset in presets %}
+        <a href="{{ url(path, date_from=preset.date_from, date_to=preset.date_to) }}"
+           {% if preset.date_from == filters.date_from and preset.date_to == filters.date_to %}aria-current="true"{% endif %}>{{ preset.name }}</a>
+      {% endfor %}
+    </div>
+    <div class="fields">
+      <label>С <input type="date" name="date_from" value="{{ filters.date_from or '' }}"></label>
+      <label>по <input type="date" name="date_to" value="{{ filters.date_to or '' }}"></label>
+      {% if products %}
+        <label><span class="hidden">Товар</span>
+          <select name="product_id">
+            <option value="">Все товары</option>
+            {% for item in products %}<option value="{{ item.id }}" {% if item.id == filters.product_id %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+          </select></label>
+      {% endif %}
+      {% if marketplaces %}
+        <label><span class="hidden">Площадка</span>
+          <select name="marketplace_code">
+            <option value="">Все площадки</option>
+            {% for item in marketplaces %}<option value="{{ item.code }}" {% if item.code == filters.marketplace_code %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+          </select></label>
+      {% endif %}
+      <button type="submit">Показать</button>
+    </div>
+  </form>
+{% endmacro %}
+
+{% macro field(form, name, label, type="text", hint="", suffix="") %}
+  <div class="field">
+    <label for="{{ name }}">{{ label }}</label>
+    <input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ form.text(name) }}" autocomplete="off"
+           {% if type == "text" and suffix %}inputmode="decimal"{% endif %}
+           {% if name in form.errors %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+    {% if suffix %}<span class="suffix">{{ suffix }}</span>{% endif %}
+    {{ error(form, name) }}
+    {% if hint and name not in form.errors %}<p class="hint">{{ hint }}</p>{% endif %}
+  </div>
+{% endmacro %}
+
+{% macro error(form, name) %}
+  {% if name in form.errors %}<p class="error" id="{{ name }}-error">{{ form.errors[name] }}</p>{% endif %}
+{% endmacro %}
