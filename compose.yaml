@@ -1,0 +1,14 @@
+name: marketplace-analytics
+
+services:
+  app:
+    build: .
+    ports:
+      # Авторизации в прототипе нет, поэтому он доступен только с этого компьютера.
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - data:/app/data
+    restart: unless-stopped
+
+volumes:
+  data:
