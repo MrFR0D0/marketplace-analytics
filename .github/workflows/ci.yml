@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push cancels the run that is still going for the same branch.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.14"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint (ruff)
+        run: uv run ruff check .
+
+      - name: Check formatting (ruff)
+        run: uv run ruff format --check .
+
+      - name: Check types (mypy)
+        run: uv run mypy
+
+      - name: Apply the migrations
+        run: uv run alembic upgrade head
+
+      - name: Check that the migrations match the models
+        run: uv run alembic check
+
+      - name: Run tests
+        run: uv run pytest --cov
+
+  image:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # `--wait` fails if the container does not become healthy.
+      - name: Build and start
+        run: docker compose up --build --detach --wait
+
+      - name: Compare the profit with the one calculated by hand
+        run: curl --fail --silent http://127.0.0.1:8000/api/summary | grep '"profit":161000'
