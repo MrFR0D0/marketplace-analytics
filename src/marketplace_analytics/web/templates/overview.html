@@ -1,0 +1,118 @@
+{% extends "layout.html" %}
+{% from "macros.html" import figure, marketplace, period_filter %}
+{% set total = report.total %}
+{% block title %}Обзор{% endblock %}
+
+{% block band %}
+  {{ period_filter("/", filters, url, presets) }}
+  <section class="story">
+    {% if report.rows %}
+      <h1>{{ period }} компания {{ "заработала" if total.profit >= 0 else "потеряла" }} {{ figure(url("/explain/profit"), total.profit | abs, "tag") }}</h1>
+      <p>
+        Выручка {{ figure(url("/explain/revenue"), total.revenue, "tag") }}:
+        сам товар стоил {{ figure(url("/explain/cost"), total.cost, "tag") }},
+        площадки удержали {{ figure(url("/explain/expenses"), total.expenses, "tag") }}.
+        Маржинальность {{ total.margin | percent }}.
+      </p>
+      <p>
+        {% if report.by_product[0].profit > 0 %}Самый прибыльный товар: {{ report.by_product[0].name }},
+        {{ figure(url("/explain/profit", product_id=report.by_product[0].key), report.by_product[0].profit, "tag") }}.{% else %}Ни один товар не принёс прибыли.{% endif %}
+        Самая крупная статья расходов: {{ EXPENSE_NAMES[largest_expense[0]] | lower }},
+        {{ figure(url("/explain/" ~ largest_expense[0].value), largest_expense[1], "tag") }}.
+      </p>
+    {% else %}
+      <h1>{{ period }} продаж не было</h1>
+      <p>Выберите другой период или <a href="/sales/new" hx-get="/sales/new" hx-target="#panel-body">добавьте продажу</a>.</p>
+    {% endif %}
+    <p>
+      В товарных остатках {{ "на " ~ (filters.date_to | day) if filters.date_to else "сейчас" }}
+      {{ figure(url("/explain/stock"), stock_value, "tag") }}.
+    </p>
+    <p class="legend">Нажмите на цену, чтобы увидеть операции, из которых она сложилась.</p>
+  </section>
+{% endblock %}
+
+{% block main %}
+  {% if report.rows %}
+  <section>
+    <h2>Как выручка стала прибылью</h2>
+    <ol class="steps">
+      {% for step in steps %}
+        <li class="{{ step.role }}">
+          <span class="name">{{ step.name }}</span>
+          <span class="track"><span class="bar" style="left: {{ step.left | round(3) }}%; width: {{ step.width | round(3) }}%"></span></span>
+          <span class="amount">{{ figure(url("/explain/" ~ step.metric), step.amount) }}</span>
+          <span class="share">{{ (step.amount / total.revenue if total.revenue else None) | percent }}</span>
+        </li>
+      {% endfor %}
+    </ol>
+    <p class="hint">Проценты показывают долю в выручке. Налоги и общехозяйственные расходы не учтены.</p>
+  </section>
+
+  {% macro group_table(rows, first_column, parameter) %}
+    <div class="scroll"><table>
+      <thead><tr><th>{{ first_column }}</th><th>Продано, шт.</th><th>Выручка</th><th>Себестоимость</th><th>Расходы</th><th>Прибыль</th><th>Маржинальность</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <th scope="row">{% if parameter == "marketplace_code" %}{{ marketplace(row.key, row.name) }}{% else %}{{ row.name }}{% endif %}</th>
+            <td>{{ row.quantity | number }}</td>
+            <td>{{ figure(url("/explain/revenue", **{parameter: row.key}), row.revenue) }}</td>
+            <td>{{ figure(url("/explain/cost", **{parameter: row.key}), row.cost) }}</td>
+            <td>{{ figure(url("/explain/expenses", **{parameter: row.key}), row.expenses) }}</td>
+            <td class="strong {{ 'negative' if row.profit < 0 }}">{{ figure(url("/explain/profit", **{parameter: row.key}), row.profit) }}</td>
+            <td>{{ row.margin | percent }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% endmacro %}
+
+  <section>
+    <h2>Какие товары приносят прибыль</h2>
+    {{ group_table(report.by_product, "Товар", "product_id") }}
+  </section>
+  <section>
+    <h2>Что даёт каждая площадка</h2>
+    {{ group_table(report.by_marketplace, "Площадка", "marketplace_code") }}
+  </section>
+
+  <section>
+    <h2>Где самые высокие расходы</h2>
+    {% set kinds = EXPENSE_NAMES.keys() | list %}
+    {% set peak = report.rows | map(attribute="commission") | list + report.rows | map(attribute="logistics") | list + report.rows | map(attribute="advertising") | list %}
+    <div class="scroll"><table class="heat">
+      <thead><tr><th>Товар</th><th class="text">Площадка</th>{% for kind in kinds %}<th>{{ EXPENSE_NAMES[kind] }}</th>{% endfor %}<th>Всего</th><th>Доля в выручке</th></tr></thead>
+      <tbody>
+        {% for row in report.rows | sort(attribute="expenses", reverse=True) %}
+          <tr>
+            <th scope="row">{{ row.product_name }}</th>
+            <td class="text">{{ marketplace(row.marketplace_code, row.marketplace_name) }}</td>
+            {% for kind in kinds %}
+              {% set amount = row[kind.value] %}
+              <td style="--heat: {{ (amount / (peak | max or 1) * 100) | round }}%">{{ figure(url("/explain/" ~ kind.value, product_id=row.product_id, marketplace_code=row.marketplace_code), amount) }}</td>
+            {% endfor %}
+            <td class="strong">{{ figure(url("/explain/expenses", product_id=row.product_id, marketplace_code=row.marketplace_code), row.expenses) }}</td>
+            <td>{{ row.expense_share | percent }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot><tr><th scope="row" colspan="2">Итого</th>{% for kind in kinds %}<td>{{ figure(url("/explain/" ~ kind.value), total[kind.value]) }}</td>{% endfor %}<td class="strong">{{ figure(url("/explain/expenses"), total.expenses) }}</td><td>{{ total.expense_share | percent }}</td></tr></tfoot>
+    </table></div>
+    <p class="hint">Чем темнее ячейка, тем больше сумма.</p>
+  </section>
+  {% endif %}
+
+  <section>
+    <h2>Сколько денег в товаре{{ " на " ~ (filters.date_to | day) if filters.date_to }}</h2>
+    {% if stock %}
+    <div class="scroll"><table class="narrow">
+      <thead><tr><th>Товар</th><th>Остаток, шт.</th><th>Стоимость закупки</th></tr></thead>
+      <tbody>{% for row in stock %}
+        <tr><th scope="row">{{ row.product_name }}</th><td>{{ row.quantity | number }}</td><td>{{ figure(url("/explain/stock", product_id=row.product_id), row.value) }}</td></tr>
+      {% endfor %}</tbody>
+      <tfoot><tr><th scope="row">Итого</th><td>{{ stock | sum(attribute="quantity") | number }}</td><td class="strong">{{ figure(url("/explain/stock"), stock_value) }}</td></tr></tfoot>
+    </table></div>
+    {% else %}<p>На эту дату товара ещё не было.</p>{% endif %}
+  </section>
+{% endblock %}

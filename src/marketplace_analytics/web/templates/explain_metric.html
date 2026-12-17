@@ -1,0 +1,27 @@
+{% extends "panel.html" if fragment else "panel_page.html" %}
+{% from "macros.html" import marketplace, panel_link %}
+{% block content %}
+  <h1>{{ title }}: {{ (total[metric] if metric in total.__dataclass_fields__ else total.expenses) | money }}</h1>
+  <p>{{ period }}{% if scope %}, {{ scope | join(", ") }}{% endif %}. {{ formula }}.</p>
+  {% if metric == "profit" and total.revenue %}
+    <p class="formula">{{ total.revenue | money }} − {{ total.cost | money }} − {{ total.expenses | money }} = {{ total.profit | money }}</p>
+  {% endif %}
+  <ul class="operations">
+    {% for sale in sales %}
+      <li>
+        <div class="line">
+          <span>{% call panel_link("/sales/" ~ sale.sale_id, "plain") %}{{ sale.sold_on | day }}, {{ sale.product_name }}{% endcall %} {{ marketplace(sale.marketplace_code, sale.marketplace_name) }}</span>
+          <strong>{{ sale[metric] | money }}</strong>
+        </div>
+        <div class="how">
+          {% if metric == "revenue" %}{{ sale.quantity | number }} шт. × {{ sale.unit_price | money }}
+          {% elif metric == "cost" %}
+            {% for part in parts[sale.sale_id] %}{{ part.quantity | number }} шт. × {{ part.unit_cost | money }} из партии от {{ part.received_on | day }}{% if not loop.last %} + {% endif %}{% endfor %}
+          {% elif metric == "expenses" %}{{ sale.commission | money }} комиссия + {{ sale.logistics | money }} логистика + {{ sale.advertising | money }} реклама
+          {% elif metric == "profit" %}{{ sale.revenue | money }} − {{ sale.cost | money }} − {{ sale.expenses | money }}
+          {% else %}{{ (sale[metric] / sale.revenue if sale.revenue else None) | percent }} от выручки {{ sale.revenue | money }}{% endif %}
+        </div>
+      </li>
+    {% else %}<li>За этот период продаж не было.</li>{% endfor %}
+  </ul>
+{% endblock %}

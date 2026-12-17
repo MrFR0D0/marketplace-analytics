@@ -1,0 +1,23 @@
+{% extends "panel.html" if fragment else "panel_page.html" %}
+{% from "macros.html" import marketplace %}
+{% block content %}
+  <h1>Продажа {{ sale.sold_on | day }}: {{ "прибыль" if sale.profit >= 0 else "убыток" }} {{ sale.profit | abs | money }}</h1>
+  <p>{{ sale.product_name }}, {{ marketplace(sale.marketplace_code, sale.marketplace_name) }}, маржинальность {{ sale.margin | percent }}.</p>
+  <table class="receipt-slip">
+    <tbody>
+      <tr class="strong"><th scope="row">Выручка<small>{{ sale.quantity | number }} шт. × {{ sale.unit_price | money }}</small></th><td>{{ sale.revenue | money }}</td></tr>
+      {% for part in parts %}
+        <tr><th scope="row">Себестоимость<small>{{ part.quantity | number }} шт. × {{ part.unit_cost | money }} из партии от {{ part.received_on | day }}</small></th><td>{{ -part.cost | money }}</td></tr>
+      {% endfor %}
+      {% for kind, name in EXPENSE_NAMES.items() %}<tr><th scope="row">{{ name }}</th><td>{{ -sale[kind.value] | money }}</td></tr>{% endfor %}
+    </tbody>
+    <tfoot><tr class="strong"><th scope="row">{{ "Прибыль" if sale.profit >= 0 else "Убыток" }}</th><td>{{ sale.profit | money }}</td></tr></tfoot>
+  </table>
+  {% if sale.external_id %}
+    <h2>Что сообщала площадка</h2>
+    <p>Операция {{ sale.external_id }}.</p>
+    {% for version in versions %}
+      <details {% if loop.first and versions | length > 1 %}open{% endif %}><summary>Версия {{ version.version }}, получена {{ version.received_at.strftime("%d.%m.%Y %H:%M") }} UTC{% if version.error %}, не учтена: {{ version.error }}{% endif %}</summary><pre>{{ version.payload | pretty_json }}</pre></details>
+    {% endfor %}
+  {% else %}<p class="hint">Продажу добавили вручную.</p>{% endif %}
+{% endblock %}

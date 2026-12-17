@@ -1,0 +1,34 @@
+{% extends "layout.html" %}
+{% from "macros.html" import figure, marketplace, period_filter %}
+{% block title %}Продажи{% endblock %}
+{% block band %}
+  {{ period_filter("/sales", filters, url, presets, products=products, marketplaces=marketplaces) }}
+{% endblock %}
+{% block main %}
+  {% if added %}
+    <p class="notice" role="status">Продажа добавлена, показатели пересчитаны. {{ added.product_name }}, {{ added.quantity | number }} шт.: себестоимость {{ added.cost | money }}, прибыль {{ added.profit | money }}.</p>
+  {% endif %}
+  <section>
+    <h1>Продажи</h1>
+    {% if sales %}
+    <div class="scroll"><table>
+      <thead><tr><th>Дата</th><th class="text">Площадка</th><th class="text">Товар</th><th>Кол-во</th><th>Цена</th><th>Выручка</th><th>Себестоимость</th><th>Расходы</th><th>Прибыль</th><th>Маржинальность</th></tr></thead>
+      <tbody>{% for sale in sales %}
+        <tr {% if added and added.sale_id == sale.sale_id %}class="fresh"{% endif %}>
+          <th scope="row">{{ sale.sold_on | day }}</th>
+          <td class="text">{{ marketplace(sale.marketplace_code, sale.marketplace_name) }}</td>
+          <td class="text">{{ sale.product_name }}</td>
+          <td>{{ sale.quantity | number }}</td>
+          <td>{{ sale.unit_price | money }}</td>
+          <td>{{ sale.revenue | money }}</td>
+          <td>{{ sale.cost | money }}</td>
+          <td>{{ sale.expenses | money }}</td>
+          <td class="strong {{ 'negative' if sale.profit < 0 }}">{{ figure("/sales/" ~ sale.sale_id, sale.profit) }}</td>
+          <td>{{ sale.margin | percent }}</td>
+        </tr>
+      {% endfor %}</tbody>
+      <tfoot><tr><th scope="row" colspan="3">Итого</th><td>{{ total.quantity | number }}</td><td></td><td>{{ figure(url("/explain/revenue"), total.revenue) }}</td><td>{{ figure(url("/explain/cost"), total.cost) }}</td><td>{{ figure(url("/explain/expenses"), total.expenses) }}</td><td class="strong">{{ figure(url("/explain/profit"), total.profit) }}</td><td>{{ total.margin | percent }}</td></tr></tfoot>
+    </table></div>
+    {% else %}<p>Под этот фильтр не подходит ни одна продажа. Измените период, товар или площадку.</p>{% endif %}
+  </section>
+{% endblock %}

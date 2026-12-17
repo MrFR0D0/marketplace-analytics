@@ -1,0 +1,11 @@
+{% extends "panel.html" if fragment else "panel_page.html" %}
+{% block content %}
+  <h1>Стоимость остатков: {{ batches | sum(attribute="remaining_value") | money }}</h1>
+  <p>{{ "На конец дня " ~ (filters.date_to | day) if filters.date_to else "Сейчас" }}. Остаток каждой партии × цена её закупки.</p>
+  <ul class="operations">
+    {% for row in batches %}
+      <li><div class="line"><span>{{ row.product_name }}, партия от {{ row.received_on | day }}</span><strong>{{ row.remaining_value | money }}</strong></div>
+        <div class="how">{{ row.remaining | number }} шт. × {{ row.unit_cost | money }}, поступило {{ row.quantity | number }} шт.</div></li>
+    {% else %}<li>На складе ничего нет.</li>{% endfor %}
+  </ul>
+{% endblock %}

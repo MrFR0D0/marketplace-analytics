@@ -1,0 +1,25 @@
+{% extends "layout.html" %}
+{% block title %}Остатки{% endblock %}
+{% block band %}
+  <form class="filter" action="/stock" method="get"><div class="fields">
+    <label>Остатки на конец дня <input type="date" name="date_to" value="{{ filters.date_to or '' }}"></label>
+    <button type="submit">Показать</button>{% if filters.date_to %}<a href="/stock">Сейчас</a>{% endif %}
+  </div></form>
+{% endblock %}
+{% block main %}
+  <section>
+    <h1>Остатки {{ "на " ~ (filters.date_to | day) if filters.date_to else "сейчас" }}</h1>
+    <p>В товаре {{ stock | sum(attribute="value") | money }}, это {{ stock | sum(attribute="quantity") | number }} шт. по ценам закупки.</p>
+  </section>
+  {% for product in stock %}
+  <section>
+    <h2>{{ product.product_name }}: {{ product.quantity | number }} шт., {{ product.value | money }}</h2>
+    <div class="scroll"><table class="narrow">
+      <thead><tr><th>Партия от</th><th>Поступило, шт.</th><th>Продано, шт.</th><th>Осталось, шт.</th><th>Цена закупки</th><th>Стоимость остатка</th></tr></thead>
+      <tbody>{% for row in batches if row.product_id == product.product_id %}
+        <tr {% if not row.remaining %}class="spent-batch"{% endif %}><th scope="row">{{ row.received_on | day }}</th><td>{{ row.quantity | number }}</td><td>{{ (row.quantity - row.remaining) | number }}</td><td class="strong">{{ row.remaining | number }}</td><td>{{ row.unit_cost | money }}</td><td class="strong">{{ row.remaining_value | money }}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% else %}<p>На эту дату товара ещё не было.</p>{% endfor %}
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "panel.html" if fragment else "panel_page.html" %}
+{% from "macros.html" import error, field %}
+{% block content %}
+  <h1>Новая продажа</h1>
+  <form class="entry" method="post" action="/sales" hx-post="/sales" hx-target="#panel-body" hx-disabled-elt="find button">
+    {% if form.errors.form %}<p class="error block" role="alert">{{ form.errors.form }}</p>{% endif %}
+    <div class="field"><label for="product_id">Товар</label>
+      <select id="product_id" name="product_id" {% if form.errors.product_id %}aria-invalid="true"{% endif %}>
+        <option value="">Выберите</option>
+        {% for item in products %}<option value="{{ item.id }}" {% if form.text("product_id") == item.id | string %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+      </select>{{ error(form, "product_id") }}</div>
+    <div class="field"><label for="marketplace_code">Площадка</label>
+      <select id="marketplace_code" name="marketplace_code" {% if form.errors.marketplace_code %}aria-invalid="true"{% endif %}>
+        <option value="">Выберите</option>
+        {% for item in marketplaces %}<option value="{{ item.code }}" {% if form.text("marketplace_code") == item.code %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+      </select>{{ error(form, "marketplace_code") }}</div>
+    {{ field(form, "sold_on", "Дата продажи", "date", "Можно задним числом: себестоимость следующих продаж пересчитается.") }}
+    {{ field(form, "quantity", "Количество", suffix="шт.") }}
+    {{ field(form, "unit_price", "Цена за единицу", suffix="₽") }}
+    <fieldset><legend>Расходы на всю продажу</legend>
+      {{ field(form, "commission", "Комиссия", suffix="₽") }}
+      {{ field(form, "logistics", "Логистика", suffix="₽") }}
+      {{ field(form, "advertising", "Реклама", suffix="₽") }}
+    </fieldset>
+    <button type="submit">Добавить продажу</button>
+  </form>
+{% endblock %}

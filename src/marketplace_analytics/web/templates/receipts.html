@@ -1,0 +1,24 @@
+{% extends "layout.html" %}
+{% from "macros.html" import period_filter %}
+{% block title %}Поступления{% endblock %}
+{% block band %}{{ period_filter("/receipts", filters, url, presets, products=products) }}{% endblock %}
+{% block main %}
+  {% if added %}
+    <p class="notice" role="status">Поступление добавлено, себестоимость продаж пересчитана. {{ added.product_name }}, {{ added.quantity | number }} шт. по {{ added.unit_cost | money }}.</p>
+  {% endif %}
+  <section>
+    <h1>Поступления</h1>
+    {% if batches %}
+    <div class="scroll"><table>
+      <thead><tr><th>Дата</th><th class="text">Товар</th><th>Поступило, шт.</th><th>Цена закупки</th><th>Сумма</th><th>Осталось сейчас, шт.</th></tr></thead>
+      <tbody>{% for row in batches %}
+        <tr {% if added and added.receipt_id == row.receipt_id %}class="fresh"{% endif %}>
+          <th scope="row">{{ row.received_on | day }}</th><td class="text">{{ row.product_name }}</td>
+          <td>{{ row.quantity | number }}</td><td>{{ row.unit_cost | money }}</td><td>{{ (row.quantity * row.unit_cost) | money }}</td>
+          <td>{{ row.remaining | number if row.remaining else "Всё продано" }}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% else %}<p>Под этот фильтр не подходит ни одно поступление. Измените период или товар.</p>{% endif %}
+  </section>
+{% endblock %}
