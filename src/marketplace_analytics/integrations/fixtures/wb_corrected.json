@@ -1,0 +1,36 @@
+{
+  "rows": [
+    {
+      "rrdId": 900000106,
+      "saleDt": "2026-12-06",
+      "nmId": 22330001,
+      "quantity": 1,
+      "retailPrice": "1500.00",
+      "commission": "150.00",
+      "deliveryService": "50.00",
+      "promotion": "100.00"
+    },
+    {
+      "rrdId": 900000108,
+      "saleDt": "2026-12-08",
+      "nmId": 22330002,
+      "quantity": 1,
+      "retailPrice": "1250.00",
+      "commission": "125.00",
+      "deliveryService": "60.00",
+      "promotion": "0.00"
+    },
+    {
+      "rrdId": 900000109,
+      "saleDt": "2026-12-08",
+      "nmId": 22330999,
+      "quantity": 1,
+      "retailPrice": "990.00",
+      "commission": "99.00",
+      "deliveryService": "50.00",
+      "promotion": "0.00"
+    }
+  ],
+  "rowsTotal": 3,
+  "retailAmountTotal": "3740.00"
+}

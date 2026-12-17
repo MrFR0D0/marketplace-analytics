@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "rrdId": 900000106,
+      "saleDt": "2026-12-06",
+      "nmId": 22330001,
+      "quantity": 1,
+      "retailPrice": "1500.00",
+      "commission": "150.00",
+      "deliveryService": "50.00",
+      "promotion": "100.00"
+    }
+  ],
+  "rowsTotal": 1,
+  "retailAmountTotal": "1500.00"
+}

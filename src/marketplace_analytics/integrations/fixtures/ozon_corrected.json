@@ -1,0 +1,32 @@
+{
+  "postings": [
+    {
+      "posting_number": "48211-0105-1",
+      "accrual_date": "2026-12-05",
+      "sku": 715001,
+      "quantity": 2,
+      "seller_price": "1500.00",
+      "accruals": {
+        "sale_commission": "-330.00",
+        "delivery": "-100.00",
+        "advertising": "-150.00"
+      }
+    },
+    {
+      "posting_number": "48211-0107-1",
+      "accrual_date": "2026-12-07",
+      "sku": 715002,
+      "quantity": 2,
+      "seller_price": "1200.00",
+      "accruals": {
+        "sale_commission": "-240.00",
+        "delivery": "-120.00",
+        "advertising": "-80.00"
+      }
+    }
+  ],
+  "totals": {
+    "count": 2,
+    "seller_amount": "5400.00"
+  }
+}
